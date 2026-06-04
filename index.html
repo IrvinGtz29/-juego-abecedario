@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aprendiendo el Abecedario</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family: 'Arial', sans-serif;
+    background: linear-gradient(135deg,#87CEFA,#FFD700);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+.container{
+    background:white;
+    width:100%;
+    max-width:700px;
+    padding:30px;
+    border-radius:25px;
+    text-align:center;
+    box-shadow:0 0 20px rgba(0,0,0,.2);
+}
+
+h1{
+    color:#ff6b00;
+    margin-bottom:15px;
+}
+
+.score{
+    font-size:24px;
+    color:#2196f3;
+    margin-bottom:15px;
+}
+
+.letter{
+    font-size:130px;
+    font-weight:bold;
+    color:#673ab7;
+}
+
+.emoji{
+    font-size:90px;
+    margin:15px;
+}
+
+.question{
+    font-size:28px;
+    margin:15px 0;
+}
+
+.options{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+}
+
+button{
+    border:none;
+    border-radius:15px;
+    padding:15px;
+    font-size:20px;
+    cursor:pointer;
+    transition:.3s;
+}
+
+.option{
+    background:#4caf50;
+    color:white;
+}
+
+.option:hover{
+    transform:scale(1.05);
+}
+
+.correct{
+    background:#00c853 !important;
+}
+
+.wrong{
+    background:#f44336 !important;
+}
+
+.controls{
+    margin-top:20px;
+}
+
+.control-btn{
+    background:#ff9800;
+    color:white;
+    margin:5px;
+}
+
+.message{
+    margin-top:15px;
+    font-size:26px;
+    font-weight:bold;
+}
+
+.progress{
+    width:100%;
+    background:#ddd;
+    border-radius:20px;
+    margin:15px 0;
+}
+
+.bar{
+    height:20px;
+    width:0%;
+    background:#4caf50;
+    border-radius:20px;
+    transition:.5s;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🎓 Juego del Abecedario 🎓</h1>
+
+<div class="score">
+⭐ Puntos: <span id="score">0</span>
+</div>
+
+<div class="progress">
+<div class="bar" id="bar"></div>
+</div>
+
+<div class="letter" id="letter">A</div>
+
+<div class="emoji" id="emoji">🍎</div>
+
+<div class="question">
+¿Qué letra corresponde a esta imagen?
+</div>
+
+<div class="options" id="options"></div>
+
+<div class="message" id="message"></div>
+
+<div class="controls">
+<button class="control-btn" onclick="speak()">🔊 Escuchar</button>
+<button class="control-btn" onclick="nextQuestion()">➡ Siguiente</button>
+</div>
+
+</div>
+
+<script>
+
+const data = [
+{letter:"A",word:"Árbol",emoji:"🌳"},
+{letter:"B",word:"Barco",emoji:"🚢"},
+{letter:"C",word:"Casa",emoji:"🏠"},
+{letter:"D",word:"Dado",emoji:"🎲"},
+{letter:"E",word:"Elefante",emoji:"🐘"},
+{letter:"F",word:"Flor",emoji:"🌸"},
+{letter:"G",word:"Gato",emoji:"🐱"},
+{letter:"H",word:"Helado",emoji:"🍦"},
+{letter:"I",word:"Isla",emoji:"🏝️"},
+{letter:"J",word:"Jirafa",emoji:"🦒"},
+{letter:"K",word:"Koala",emoji:"🐨"},
+{letter:"L",word:"León",emoji:"🦁"},
+{letter:"M",word:"Manzana",emoji:"🍎"},
+{letter:"N",word:"Nube",emoji:"☁️"},
+{letter:"Ñ",word:"Ñandú",emoji:"🐦"},
+{letter:"O",word:"Oso",emoji:"🐻"},
+{letter:"P",word:"Perro",emoji:"🐶"},
+{letter:"Q",word:"Queso",emoji:"🧀"},
+{letter:"R",word:"Rana",emoji:"🐸"},
+{letter:"S",word:"Sol",emoji:"☀️"},
+{letter:"T",word:"Tortuga",emoji:"🐢"},
+{letter:"U",word:"Uvas",emoji:"🍇"},
+{letter:"V",word:"Vaca",emoji:"🐄"},
+{letter:"W",word:"WiFi",emoji:"📶"},
+{letter:"X",word:"Xilófono",emoji:"🎵"},
+{letter:"Y",word:"Yoyo",emoji:"🪀"},
+{letter:"Z",word:"Zanahoria",emoji:"🥕"}
+];
+
+let current;
+let score = 0;
+let total = 0;
+
+function randomOptions(correct){
+
+let options=[correct];
+
+while(options.length<4){
+
+let random =
+data[Math.floor(Math.random()*data.length)].letter;
+
+if(!options.includes(random))
+options.push(random);
+}
+
+return options.sort(()=>Math.random()-0.5);
+}
+
+function loadQuestion(){
+
+current =
+data[Math.floor(Math.random()*data.length)];
+
+document.getElementById("letter").innerHTML="?";
+document.getElementById("emoji").textContent=current.emoji;
+
+const optionsDiv =
+document.getElementById("options");
+
+optionsDiv.innerHTML="";
+
+randomOptions(current.letter)
+.forEach(letter=>{
+
+let btn=document.createElement("button");
+
+btn.className="option";
+
+btn.textContent=letter;
+
+btn.onclick=()=>check(letter,btn);
+
+optionsDiv.appendChild(btn);
+
+});
+}
+
+function check(answer,button){
+
+const buttons =
+document.querySelectorAll(".option");
+
+buttons.forEach(btn=>btn.disabled=true);
+
+if(answer===current.letter){
+
+button.classList.add("correct");
+
+document.getElementById("message")
+.innerHTML="🎉 ¡Muy bien!";
+
+score++;
+
+document.getElementById("score")
+.textContent=score;
+
+}else{
+
+button.classList.add("wrong");
+
+document.getElementById("message")
+.innerHTML=
+"😊 Era la letra "+current.letter;
+
+buttons.forEach(btn=>{
+
+if(btn.textContent===current.letter)
+btn.classList.add("correct");
+
+});
+
+}
+
+document.getElementById("letter")
+.textContent=current.letter;
+
+total++;
+
+updateProgress();
+}
+
+function updateProgress(){
+
+let progress=
+Math.min((total/20)*100,100);
+
+document.getElementById("bar")
+.style.width=progress+"%";
+
+if(total>=20){
+
+setTimeout(()=>{
+
+alert(
+"Juego terminado 🎉\n\nPuntos obtenidos: "
++score+" de 20"
+);
+
+score=0;
+total=0;
+
+document.getElementById("score")
+.textContent=0;
+
+updateProgress();
+
+loadQuestion();
+
+},500);
+
+}
+}
+
+function nextQuestion(){
+
+document.getElementById("message")
+.innerHTML="";
+
+loadQuestion();
+
+}
+
+function speak(){
+
+let speech =
+new SpeechSynthesisUtterance(
+current.word
+);
+
+speech.lang="es-ES";
+
+speechSynthesis.speak(speech);
+
+}
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
